@@ -109,8 +109,30 @@ router.get('/callback', async (req, res) => {
         'Instagram authorization succeeded, but token exchange failed.'
       );
     }
+    // Check which permissions Meta actually granted to this token.
+    const permissionsUrl = new URL(
+      `https://graph.facebook.com/${GRAPH_VERSION}/me/permissions`
+    );
 
-           // Verify that the new token can access the intended Instagram account.
+    permissionsUrl.searchParams.set(
+      'access_token',
+      tokenData.access_token
+    );
+
+    const permissionsResponse = await fetch(permissionsUrl, {
+      signal: AbortSignal.timeout(15000),
+    });
+
+    const permissionsData = await permissionsResponse.json();
+
+    console.log(
+      'Instagram OAuth granted permissions:',
+      (permissionsData.data || []).map(({ permission, status }) => ({
+        permission,
+        status,
+      }))
+    );
+               // Verify that the new token can access the intended Instagram account.
     const accountUrl = new URL(
       `https://graph.facebook.com/${GRAPH_VERSION}/1059964716385667/owned_instagram_assets`
     );
