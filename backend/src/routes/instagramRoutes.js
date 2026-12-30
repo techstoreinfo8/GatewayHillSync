@@ -110,6 +110,45 @@ router.get('/callback', async (req, res) => {
       );
     }
 
+           // Verify that the new token can access the intended Instagram account.
+    const accountUrl = new URL(
+      `https://graph.facebook.com/${GRAPH_VERSION}/1059964716385667/owned_instagram_assets`
+    );
+
+    accountUrl.searchParams.set(
+      'fields',
+      'id,ig_user_id,ig_username'
+    );
+    accountUrl.searchParams.set(
+      'access_token',
+      tokenData.access_token
+    );
+
+    const accountResponse = await fetch(accountUrl, {
+      signal: AbortSignal.timeout(15000),
+    });
+
+    const accountData = await accountResponse.json();
+
+    const connectedAccount = accountData.data?.find(
+      (account) =>
+        account.ig_user_id === '17841450571741467' &&
+        account.ig_username === 'chittoor.farms'
+    );
+
+    if (!accountResponse.ok || accountData.error || !connectedAccount) {
+      console.error('Instagram account verification failed:', {
+        status: accountResponse.status,
+        error: accountData.error?.message || 'Expected account not found',
+      });
+
+      return res.status(502).send(
+        'Instagram login succeeded, but access to @chittoor.farms could not be verified.'
+      );
+    }
+
+    console.log('Verified Instagram account:', connectedAccount.ig_username);
+
     // Temporary storage for initial integration testing.
     // Render's filesystem is not persistent across all restarts/deploys.
     const tokenDirectory = path.join(__dirname, '../../.tokens');
