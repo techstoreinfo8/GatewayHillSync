@@ -41,7 +41,7 @@ export function uploadVideo(
     const xhr = new XMLHttpRequest();
 
     xhr.open('POST', `${API_BASE_URL}/api/upload/video`);
-
+    xhr.withCredentials = true;
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
         const progress = Math.round(
@@ -89,8 +89,9 @@ export async function publishToYouTube(
   privacyStatus: 'private' | 'unlisted' | 'public',
 ): Promise<YouTubePublishResponse> {
   const response = await fetch(`${API_BASE_URL}/api/youtube/publish`, {
-    method: 'POST',
-    headers: {
+  method: 'POST',
+  credentials: 'include',
+  headers: {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ filename, title, description, privacyStatus }),
@@ -129,7 +130,7 @@ export function uploadTemporaryMedia(
     const xhr = new XMLHttpRequest();
 
     xhr.open('POST', `${API_BASE_URL}/api/upload/temporary-media`);
-
+    xhr.withCredentials = true;
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
         const progress = Math.round(
@@ -161,4 +162,52 @@ export function uploadTemporaryMedia(
 
     xhr.send(formData);
   });
+}
+export interface AuthResponse {
+  success?: boolean;
+  authenticated?: boolean;
+  message?: string;
+}
+
+export async function checkAdminSession(): Promise<boolean> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Unable to check login status.');
+  }
+
+  const result = await response.json() as AuthResponse;
+  return result.authenticated === true;
+}
+
+export async function adminLogin(password: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ password }),
+  });
+
+  const result = await response.json() as AuthResponse;
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || 'Login failed.');
+  }
+}
+
+export async function adminLogout(): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+
+  const result = await response.json() as AuthResponse;
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || 'Logout failed.');
+  }
 }
